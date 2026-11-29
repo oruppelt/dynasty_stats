@@ -62,6 +62,8 @@ the team's luck through that period, from the games played so far), and
 on every run): titles, playoff finishes, career totals by rate, career
 head-to-head and all-time records.
 `playoffs` (`pipeline/playoffs.py`): Swiss stage, knockout, champion.
+The Playoffs view's simulator (`lib/simulator.ts`, `PlayoffSimulator.tsx`) plays the rest out on the site from the
+games played plus the viewer's clicks (nothing saved).
 Players (`pipeline/players.py`): every team's roster and each player's
 points per period (Fantrax `getTeamRosterInfo`, one request per team and
 period) are kept in `pipeline/data/players/<season>.csv` (committed; only

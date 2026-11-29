@@ -71,7 +71,10 @@ Always 30 teams, with the same franchise names. Settings per season are in
 - Pairings, one game per period:
   - **Round 1:** seed 1 vs 16, 2 vs 15, ..., 8 vs 9.
   - **Later rounds:** teams with the same record play each other. Within
-    each record group, the best seed plays the worst seed.
+    each record group, the best seed plays the worst seed it hasn't met
+    yet, then the next best, and so on (2025-26 round 4: seed 3 had played
+    12, so 3 v 9, 5 v 7, 6 v 12). Every Swiss round from 2021-22 to 2025-26
+    fits this.
 - In 2025-26: periods 34–38, with 8, 8, 8, 6 and 3 games.
 - How a tied game counts *(to confirm)*. The pipeline counts it as neither a
   win nor a loss.
@@ -79,8 +82,11 @@ Always 30 teams, with the same franchise names. Settings per season are in
 ## Playoffs, round 2: knockout (8 teams)
 - **Bracket:** rank the 8 qualifiers by their regular-season seed (the
   Swiss record doesn't matter), then play 1v8, 2v7, 3v6 and 4v5.
-- **Semifinals:** the winner of 1v8 plays the winner of 4v5, and the winner
-  of 2v7 plays the winner of 3v6. Then the final.
+- **Semifinals:** reseeded: the best seed left plays the worst seed left,
+  the other two play each other. Then the final. *(To confirm.)* This fits
+  every season from 2021-22 to 2025-26 (2024-25 aside: its quarterfinals
+  fit no rule); a fixed bracket (1v8's winner against 4v5's) gives the
+  wrong semifinals in 2021-22 and 2022-23.
 - **Every round is a best-of-3 series of periods.** A third period is played
   only when the series is 1–1.
 - 2025-26:

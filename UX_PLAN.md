@@ -298,6 +298,15 @@ Merged into Phase 2.5 (2026-10-22).
 
 ## Changelog
 
+### 2026-11-29: Playoffs simulator (branch `playoffs/simulator`)
+- Standings → Playoffs has a simulator: click the winner of every game and the Swiss rounds pair up from the picks,
+  then the knockout bracket and the champion. Before the playoffs it uses today's top 16 (it's the whole view
+  then); during them it's a Results / Simulator switch, with every game played locked (a series stays open until
+  someone has 2 wins). Nothing is saved. Hidden once there's a champion.
+- Pairing rules checked by replaying 2021-22 to 2025-26: the Swiss stage avoids rematches (the best seed plays the
+  worst seed it hasn't met), and the semifinals are reseeded (best seed left v worst). Every season matches except
+  2024-25's quarterfinals, which fit neither rule.
+
 ### 2026-11-25: Franchise → Draft (branch `draft/franchise`)
 - History → Franchise has a Draft tab (after Legends): the franchise's draft score and rank among the drafters, per
   pick, hits, kept, best and worst pick; every pick it made, sortable, with vs slot, lineup points for it and
