@@ -8,6 +8,8 @@ import { Explainer } from './Explainer'
 import { PlayoffGame, Playoffs, Series, SwissStanding, useLeagueData, useSeasonInfo } from '@/lib/league-data'
 import { SwissResult, bracketOrder, swissResults } from '@/lib/playoffs'
 import { formatScore } from '@/lib/season'
+import { computeStandings } from '@/lib/standings'
+import { PlayoffSimulator } from './PlayoffSimulator'
 import { teamCode } from '@/lib/teams'
 import { cn } from '@/lib/utils'
 
@@ -274,9 +276,37 @@ function EarlierPlayoffs({ season, games, selectedTeam }: {
   )
 }
 
+function ViewToggle({ view, onChange }: { view: 'results' | 'simulator'; onChange: (v: 'results' | 'simulator') => void }) {
+  return (
+    <div className="inline-flex rounded-md bg-muted p-1 text-sm" role="group" aria-label="Playoffs view">
+      {(['results', 'simulator'] as const).map(v => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => onChange(v)}
+          aria-pressed={v === view}
+          className={cn(
+            'rounded-sm px-3 py-1 font-medium capitalize text-muted-foreground',
+            v === view && 'bg-background text-foreground shadow-xs',
+          )}
+        >
+          {v}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function PlayoffsWidget({ selectedTeam }: { selectedTeam: string }) {
   const { data: league, isLoading, error } = useLeagueData()
   const seasonInfo = useSeasonInfo()
+  const [view, setView] = useState<'results' | 'simulator'>('results')
+  // The 16 seeds: the Swiss stage's once the playoffs start, else today's standings
+  const seeds = useMemo(() => {
+    if (!league) return []
+    if (league.playoffs) return [...league.playoffs.swiss.standings].sort((a, b) => a.seed - b.seed).map(t => t.team)
+    return computeStandings(league.teams).slice(0, 16).map(t => t.team)
+  }, [league])
 
   if (isLoading) return <WidgetSkeleton variant="list" />
   if (error || !league) return <ErrorState />
@@ -285,26 +315,23 @@ export function PlayoffsWidget({ selectedTeam }: { selectedTeam: string }) {
   if (!playoffs && seasonInfo?.playoffs === 'other') {
     return <EarlierPlayoffs season={league.meta.season} games={league.playoff_games ?? []} selectedTeam={selectedTeam} />
   }
-  if (!playoffs) {
-    return (
-      <Card>
-        <CardHeader className="space-y-2">
-          <CardTitle>Playoffs</CardTitle>
-          <CardDescription>
-            The playoffs start after the regular season. The top 16 play a Swiss stage, then the 8 teams
-            through play a knockout, best of 3 periods per round.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-    )
-  }
+  const simulator = (
+    <PlayoffSimulator key={league.meta.season} seeds={seeds} playoffs={playoffs} selectedTeam={selectedTeam} />
+  )
+  // Before the playoffs: the simulator, with today's top 16
+  if (!playoffs) return simulator
 
+  // Once there's a champion, there's nothing left to simulate
+  const canSimulate = !playoffs.champion && seeds.length === 16
   return (
     <div className="w-full space-y-4">
+      {canSimulate && <ViewToggle view={view} onChange={setView} />}
+      {canSimulate && view === 'simulator' ? simulator : <>
       <Champion playoffs={playoffs} />
       {playoffs.knockout.length > 0 && <Knockout playoffs={playoffs} selectedTeam={selectedTeam} />}
       <SwissTable playoffs={playoffs} selectedTeam={selectedTeam} />
       <SwissRounds playoffs={playoffs} selectedTeam={selectedTeam} />
+      </>}
     </div>
   )
 }
