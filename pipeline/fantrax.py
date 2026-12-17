@@ -2,7 +2,9 @@
 Fantrax league data: the schedule and the score of every game.
 
 Fantrax has two undocumented APIs:
-- `fxea/general/*` is public. `getLeagueInfo` has the teams, the scoring
+- `fxea/general/*` needs an API key since December 2026 (FANTRAX_API_KEY,
+  sent as the `apiKey` parameter; request one at fantrax.com/developer).
+  `getLeagueInfo` has the teams, the scoring
   periods with their dates, every matchup (future ones too) and the playoff
   settings, but no scores. The site's schedule comes from it.
 - `fxpa/req` is what the Fantrax website itself calls. `getStandings` with
@@ -17,6 +19,7 @@ Both responses change without notice, so their shape is checked and anything
 unexpected fails loudly; build_data.py then leaves the old data in place.
 """
 import json
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -53,8 +56,11 @@ def _get_json(request: urllib.request.Request) -> dict | list:
 
 
 def fetch_league_info(league_id: str) -> dict:
-    """Public league info: teams, scoring periods, matchups, playoff settings."""
-    query = urllib.parse.urlencode({'leagueId': league_id})
+    """League info: teams, scoring periods, matchups, playoff settings (needs FANTRAX_API_KEY)."""
+    api_key = os.environ.get('FANTRAX_API_KEY')
+    if not api_key:
+        raise FantraxError('Fantrax needs FANTRAX_API_KEY for getLeagueInfo (request one at fantrax.com/developer).')
+    query = urllib.parse.urlencode({'leagueId': league_id, 'apiKey': api_key})
     info = _get_json(urllib.request.Request(f'{PUBLIC_API}/getLeagueInfo?{query}'))
     if 'error' in info:
         raise FantraxError(f'getLeagueInfo failed for league {league_id}: {info["error"]}')

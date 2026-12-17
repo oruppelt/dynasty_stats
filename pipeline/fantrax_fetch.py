@@ -1,7 +1,7 @@
 """
 Save a Fantrax league's raw responses and check them against the site data.
 
-Usage (from the repo root, with FANTRAX_COOKIE set; see fantrax.fetch_scores):
+Usage (from the repo root, with FANTRAX_COOKIE and FANTRAX_API_KEY set; see fantrax.py):
     python pipeline/fantrax_fetch.py <league_id> <out_dir>
 
 Writes <out_dir>/league_info.json, scores.json and playoffs.json (the cookie
