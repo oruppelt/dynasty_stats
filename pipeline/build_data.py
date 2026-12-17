@@ -12,7 +12,8 @@ first. The site opens on the newest season with at least DEFAULT_MIN_PERIODS
 periods played (so a new season takes over a couple of weeks in, not after
 one period), else the newest season with data. A season marked "final" is over: its data file is kept
 as it is, and only rebuilt when it is named with --season. Fantrax needs
-FANTRAX_COOKIE, a logged-in browser's cookie (see fantrax.fetch_scores).
+FANTRAX_COOKIE, a logged-in browser's cookie (see fantrax.fetch_scores), and
+FANTRAX_API_KEY (see fantrax.fetch_league_info).
 
 Optional per season:
 - "note": one line the site shows with the season (e.g. a shorter regular

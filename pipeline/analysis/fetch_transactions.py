@@ -2,7 +2,7 @@
 Fetch every season's transactions and drafts from Fantrax into pipeline/data/transactions/ (analysis for the
 player lineage, ROADMAP.md section 3; nothing in the build reads these yet).
 
-    FANTRAX_COOKIE="$(cat ~/.fantrax_cookie)" .venv/bin/python pipeline/analysis/fetch_transactions.py
+    FANTRAX_API_KEY="$(cat ~/.fantrax_api_key)" FANTRAX_COOKIE="$(cat ~/.fantrax_cookie)" .venv/bin/python pipeline/analysis/fetch_transactions.py
 
 Writes:
 - trades.csv: one row per traded item (kind player, pick or budget); `set` groups a trade's items; `order` is

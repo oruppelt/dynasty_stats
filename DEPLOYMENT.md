@@ -125,8 +125,8 @@ Auto-deploy is on by default, so every commit to `main` that touches
 
 The workflow (every 2 hours from 08:17 UTC on Monday and Friday, once at
 00:17 UTC on Tuesday and Saturday, and daily at 12:17 UTC on the other days) builds every season in `pipeline/seasons.json` that
-isn't marked `"final"`, from that season's Fantrax league. It needs one
-secret (GitHub → repo **Settings** → **Secrets and variables** → **Actions**):
+isn't marked `"final"`, from that season's Fantrax league. It needs two
+secrets (GitHub → repo **Settings** → **Secrets and variables** → **Actions**):
 
 - **Secret** `FANTRAX_COOKIE`: the cookie of a browser logged in to Fantrax.
    Fantrax's login has a reCAPTCHA, so the workflow can't log in itself.
@@ -138,8 +138,12 @@ secret (GitHub → repo **Settings** → **Secrets and variables** → **Actions
      The cookie is longer than a terminal line can take, so it's read from
      the clipboard. Then copy something else so the cookie doesn't stay on
      the clipboard.
+- **Secret** `FANTRAX_API_KEY`: Fantrax's API key (since December 2026 the
+   public league-info API needs one; request it at fantrax.com/developer).
+   Keep a copy in `~/.fantrax_api_key` (`pbpaste > ~/.fantrax_api_key`), then
+   `gh secret set FANTRAX_API_KEY < ~/.fantrax_api_key`.
 Check a league locally:
-`FANTRAX_COOKIE="$(pbpaste)" .venv/bin/python pipeline/fantrax_fetch.py <league_id> /tmp/fantrax`
+`FANTRAX_API_KEY="$(cat ~/.fantrax_api_key)" FANTRAX_COOKIE="$(pbpaste)" .venv/bin/python pipeline/fantrax_fetch.py <league_id> /tmp/fantrax`
 saves the responses and prints what the games table holds.
 
 - **Players** (`pipeline/players.py`): the same run also fetches every
@@ -164,6 +168,8 @@ saves the responses and prints what the games table holds.
 - **Cookie expired:** the workflow fails with "FANTRAX_COOKIE is missing or
   has expired" and GitHub emails you. The site keeps the last good data.
   Copy a fresh cookie and set the secret again.
+- **API key missing or rejected:** the workflow fails with "This API requires
+  an API key" (or "needs FANTRAX_API_KEY"). Set the `FANTRAX_API_KEY` secret.
 - **Seasons** (`pipeline/seasons.json`): each season's Fantrax league ID,
   newest first. The site's season picker (and `?season=` links) lists the
   seasons that have data. It opens on the newest season with at least 4
