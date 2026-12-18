@@ -36,8 +36,22 @@ def read_transactions(path: Path = DATA) -> dict[str, pd.DataFrame] | None:
     read = lambda n, dates: pd.read_csv(path / f'{n}.csv', dtype={'player_id': str, 'bid': str, 'budget': str},
                                         parse_dates=dates, keep_default_na=False, na_values={'date': [''], 'time': ['']})
     return {'claims_drops': read('claims_drops', ['date']), 'trades': read('trades', ['date']),
-            'drafts': read('drafts', ['time']),
+            'drafts': fix_drafts(read('drafts', ['time']), path / 'draft_fixes.csv'),
             'draft_orders': pd.read_csv(orders) if orders.exists() else None}
+
+
+def fix_drafts(drafts: pd.DataFrame, fixes: Path) -> pd.DataFrame:
+    """The picks made with a placeholder (a rookie not in Fantrax yet, swapped in by hand later) get the real
+    player, from draft_fixes.csv (season, pick, player_id, note; kept by hand, as the fetch rewrites drafts.csv)."""
+    if not fixes.exists():
+        return drafts
+    drafts = drafts.copy()
+    for f in pd.read_csv(fixes, dtype=str, keep_default_na=False).itertuples():
+        hit = (drafts['season'] == f.season) & (drafts['pick'] == int(f.pick))
+        if not hit.any():
+            raise ValueError(f'draft_fixes.csv: no pick {f.pick} in the {f.season} draft')
+        drafts.loc[hit, 'player_id'] = f.player_id
+    return drafts
 
 
 def franchise(team: str, when: pd.Timestamp | None) -> str:

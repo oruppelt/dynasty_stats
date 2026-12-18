@@ -131,3 +131,14 @@ def test_how_the_roster_was_built():
     assert [(g['player_id'], g['how'], g['points']) for g in p['gave']] == [('q', 'claim', 10.0)]
     q = next(n for n in built['A']['players'] if n['player_id'] == 'q')
     assert [(g['player_id'], g['how']) for g in q['gave']] == [('p', 'joined')]
+
+
+def test_draft_fixes(tmp_path):
+    drafts = pd.DataFrame({'season': ['2024-25', '2024-25'], 'round': [2, 2], 'pick': [53, 54],
+                           'team': ['A', 'B'], 'player_id': ['p1', 'stand-in'], 'time': [None, None]})
+    fixes = tmp_path / 'draft_fixes.csv'
+    fixes.write_text('season,pick,player_id,note\n2024-25,54,real,"swapped"\n')
+    fixed = lineage.fix_drafts(drafts, fixes)
+    assert list(fixed['player_id']) == ['p1', 'real']
+    assert list(drafts['player_id']) == ['p1', 'stand-in']
+    assert lineage.fix_drafts(drafts, tmp_path / 'none.csv') is drafts
