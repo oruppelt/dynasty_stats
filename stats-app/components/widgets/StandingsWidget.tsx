@@ -154,14 +154,18 @@ const columns: ColumnDef<Row>[] = [
   },
   {
     id: 'sos_played',
-    accessorFn: r => r.projection?.sos_played ?? undefined,
+    // By the rank, not the rounded chance (equal when rounded, different ranks)
+    accessorFn: r => r.projection?.sos_played_rank ?? undefined,
+    sortDescFirst: false,
     header: 'SoS played',
     sortUndefined: 'last',
     cell: ({ row }) => <ScheduleRank rank={row.original.projection?.sos_played_rank} chance={row.original.projection?.sos_played} />,
   },
   {
     id: 'sos_left',
-    accessorFn: r => r.projection?.sos_left ?? undefined,
+    // By the rank, not the rounded chance (equal when rounded, different ranks)
+    accessorFn: r => r.projection?.sos_left_rank ?? undefined,
+    sortDescFirst: false,
     header: 'SoS left',
     sortUndefined: 'last',
     cell: ({ row }) => <ScheduleRank rank={row.original.projection?.sos_left_rank} chance={row.original.projection?.sos_left} />,
