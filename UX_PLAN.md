@@ -298,6 +298,14 @@ Merged into Phase 2.5 (2026-10-22).
 
 ## Changelog
 
+### 2026-12-26: Projected wins and strength of schedule (branch `ux/sos-projection`)
+- Standings → Table: **Proj. W** (projected regular-season wins), **SoS played** and **SoS left** (1 = hardest).
+  My Team's header adds "Projected 24.3 wins · the 2nd-easiest schedule left".
+- `pipeline/projection.py`: a rating per team (score average, recent periods x0.9 per period back, and its
+  spread); a game's win chance is the chance one score beats the other (normal). Chosen on a backtest of
+  2021-22 to 2025-26 over the elite-score ratio and the all-play rate. Swiss games not set yet count half a win.
+  The season file's `projection` block (null for sheet data; finished seasons don't have it, so the columns hide).
+
 ### 2026-11-29: Playoffs simulator (branch `playoffs/simulator`)
 - Standings → Playoffs has a simulator: click the winner of every game and the Swiss rounds pair up from the picks,
   then the knockout bracket and the champion. Before the playoffs it uses today's top 16 (it's the whole view

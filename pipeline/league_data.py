@@ -16,6 +16,7 @@ import pandas as pd
 
 from form import compute_form
 from playoffs import compute_playoffs
+from projection import compute_projection
 from records import compute_records
 
 # The 2025-26 sheet, the league's data before Fantrax. build_data.py --source
@@ -253,6 +254,7 @@ def compute_league(games: pd.DataFrame, playoff_games: pd.DataFrame | None = Non
         "playoffs": (compute_playoffs(teams, playoff_games)
                      if playoff_games is not None and playoff_format == 'swiss' else None),
         "schedule": schedule,
+        "projection": compute_projection(results, schedule),
     }
     if playoff_format == 'other' and playoff_games is not None:
         league["playoff_games"] = [{

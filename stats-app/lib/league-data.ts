@@ -171,6 +171,34 @@ export interface Schedule {
   upcoming: { period: number; team: string; opponent: string }[];
 }
 
+/** A team's projection (pipeline/projection.py): rating, projected wins, strength of schedule. */
+export interface TeamProjection {
+  team: string;
+  /** Average score, a period n periods back counting decay^n */
+  rating: number;
+  /** How much the scores swing around it (standard deviation, weighted the same way) */
+  spread: number;
+  wins: number;
+  /** Regular-season games left, `unscheduled` of them not set yet (counted as half a win each) */
+  games_left: number;
+  unscheduled: number;
+  projected_wins: number;
+  /** How often a league-average team would beat the opponents left / played (lower is harder); null: none */
+  sos_left: number | null;
+  /** 1 = the hardest */
+  sos_left_rank: number | null;
+  sos_played: number | null;
+  sos_played_rank: number | null;
+}
+
+export interface Projection {
+  decay: number;
+  /** Most projected wins first */
+  teams: TeamProjection[];
+  /** The scheduled games left, with the chance that `team` wins */
+  games: { period: number; team: string; opponent: string; win_chance: number }[];
+}
+
 export interface LeagueData {
   meta: {
     /** When the data last changed */
@@ -190,6 +218,8 @@ export interface LeagueData {
   /** Only for a season with an earlier playoff format (no playoffs block): its playoff games as played */
   playoff_games?: (PlayoffGame & { period: number })[];
   schedule: Schedule | null;
+  /** Null for data from the sheet; missing in season files built before it (the finished seasons) */
+  projection?: Projection | null;
 }
 
 /** A season in the season list (pipeline/seasons.json). */

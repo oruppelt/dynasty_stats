@@ -38,6 +38,13 @@ function luckSentence(luck: number): string {
 }
 
 /** Share of periods the team outscored each opponent (all-play), best first. */
+/** 1 → "the hardest", 2 → "the 2nd-hardest", 30 of 30 → "the easiest", 29 → "the 2nd-easiest". */
+function scheduleLeft(rank: number, teams: number): string {
+  if (rank === 1) return 'the hardest'
+  if (rank === teams) return 'the easiest'
+  return rank <= teams / 2 ? `the ${ordinal(rank)}-hardest` : `the ${ordinal(teams + 1 - rank)}-easiest`
+}
+
 function opponentsByWinRate(league: LeagueData, team: string) {
   const row = league.matchups.all_play.find(r => r.Team === team)
   if (!row) return []
@@ -263,6 +270,7 @@ export function MyTeamWidget({ selectedTeam, onOpenRecap }: {
   const toughest = opponents.slice(-OPPONENTS_SHOWN).reverse()
   const upcoming = upcomingGames(league, selectedTeam, UPCOMING_SHOWN)
   const nextRival = upcoming.find(g => g.opponent)
+  const projection = league.projection?.teams.find(p => p.team === selectedTeam)
 
   return (
     <div className="w-full space-y-4">
@@ -278,6 +286,12 @@ export function MyTeamWidget({ selectedTeam, onOpenRecap }: {
               </span>
               {' · '}{ordinal(standing.rank)} of {teamCount} in the standings
             </div>
+            {projection && projection.games_left > 0 && (
+              <div className="text-sm text-muted-foreground">
+                Projected {projection.projected_wins.toFixed(1)} wins
+                {projection.sos_left_rank != null && ` · ${scheduleLeft(projection.sos_left_rank, teamCount)} schedule left`}
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

@@ -13,7 +13,7 @@ import { WidgetSkeleton } from './WidgetSkeleton'
 import { TeamLogo } from './TeamLogo'
 import { ErrorState } from './ErrorState'
 import { Explainer } from './Explainer'
-import { PeriodResult, useLeagueData } from '@/lib/league-data'
+import { PeriodResult, TeamProjection, useLeagueData } from '@/lib/league-data'
 import { allPlayPct } from '@/lib/season'
 import {
   Standing,
@@ -24,6 +24,7 @@ import {
   formatPoints,
   formatRecord,
   luckColor,
+  ordinal,
 } from '@/lib/standings'
 import { cn } from '@/lib/utils'
 
@@ -40,6 +41,19 @@ interface Row extends Standing {
   recent: PeriodResult[];
   /** Mean all-play % over them, for sorting */
   recent_pct: number;
+  projection?: TeamProjection;
+}
+
+const PROJECTION_COLUMNS = ['projected', 'sos_played', 'sos_left']
+
+/** A schedule's rank (1 = the hardest), with the average team's chance against it in the tooltip. */
+function ScheduleRank({ rank, chance }: { rank: number | null | undefined; chance: number | null | undefined }) {
+  if (rank == null || chance == null) return <span className="text-muted-foreground">–</span>
+  return (
+    <span title={`An average team would beat these opponents ${Math.round(chance * 100)}% of the time (${ordinal(rank)} hardest)`}>
+      {rank}
+    </span>
+  )
 }
 
 /** One bar per recent period: height = share of teams the score beat, dark = won. */
@@ -101,6 +115,21 @@ const columns: ColumnDef<Row>[] = [
     cell: ({ row }) => formatRecord(row.original.wins, row.original.losses),
   },
   {
+    id: 'projected',
+    accessorFn: r => r.projection?.projected_wins,
+    header: 'Proj. W',
+    sortDescFirst: true,
+    sortUndefined: 'last',
+    cell: ({ row }) => {
+      const p = row.original.projection
+      return p ? (
+        <span title={`${formatCount(p.wins)} wins so far, ${p.games_left} games left${p.unscheduled ? ` (${p.unscheduled} not set yet, half a win each)` : ''}`}>
+          {p.projected_wins.toFixed(1)}
+        </span>
+      ) : '–'
+    },
+  },
+  {
     id: 'all_play',
     accessorKey: 'all_play_wins',
     header: 'All-play',
@@ -122,6 +151,20 @@ const columns: ColumnDef<Row>[] = [
     cell: ({ row }) => (
       <span className={cn('font-medium', luckColor(row.original.luck))}>{formatLuck(row.original.luck)}</span>
     ),
+  },
+  {
+    id: 'sos_played',
+    accessorFn: r => r.projection?.sos_played ?? undefined,
+    header: 'SoS played',
+    sortUndefined: 'last',
+    cell: ({ row }) => <ScheduleRank rank={row.original.projection?.sos_played_rank} chance={row.original.projection?.sos_played} />,
+  },
+  {
+    id: 'sos_left',
+    accessorFn: r => r.projection?.sos_left ?? undefined,
+    header: 'SoS left',
+    sortUndefined: 'last',
+    cell: ({ row }) => <ScheduleRank rank={row.original.projection?.sos_left_rank} chance={row.original.projection?.sos_left} />,
   },
   {
     id: 'pf',
@@ -160,17 +203,23 @@ export function StandingsWidget({ selectedTeam }: StandingsWidgetProps) {
         .sort((a, b) => a.period - b.period)
         .slice(-RECENT_PERIODS)
       const recent_pct = recent.reduce((sum, r) => sum + allPlayPct(r), 0) / (recent.length || 1)
-      return { ...s, recent, recent_pct }
+      const projection = league.projection?.teams.find(p => p.team === s.team)
+      return { ...s, recent, recent_pct, projection }
     })
   }, [league])
   const [sorting, setSorting] = useState<SortingState>([])
+  const hasProjection = Boolean(league?.projection)
+  const columnVisibility = useMemo(
+    () => Object.fromEntries(PROJECTION_COLUMNS.map(id => [id, hasProjection])),
+    [hasProjection],
+  )
 
   // The warning is about the React Compiler, which this app doesn't use
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data: standings,
     columns,
-    state: { sorting },
+    state: { sorting, columnVisibility },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -197,6 +246,21 @@ export function StandingsWidget({ selectedTeam }: StandingsWidgetProps) {
             {' '}<strong>PF / PA</strong>: points for (the team&apos;s own scoring) and against (its
             opponents&apos;).
           </p>
+          {league.projection && (
+            <>
+              <p>
+                <strong>Proj. W</strong>: projected wins at the end of the regular season. Each team&apos;s rating is
+                its average score with recent periods counting more (each period back counts 0.9 of the one after
+                it), so form and injuries show up within a few periods. A game&apos;s chance comes from both
+                ratings and how much each team&apos;s scores swing. It adds up the wins so far, the chance in each
+                game left, and half a win for each Swiss game not set yet (they pair neighbors in the table).
+              </p>
+              <p>
+                <strong>SoS played / left</strong> (strength of schedule): 1 is the hardest, 30 the easiest, by
+                today&apos;s ratings. Hover for how often an average team would beat those opponents.
+              </p>
+            </>
+          )}
           <p>
             <strong>Last 5</strong>: one bar per period, as tall as the share of teams the score beat; dark
             bars are wins. A tie counts as half a win and half a loss.
