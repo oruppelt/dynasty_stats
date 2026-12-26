@@ -13,7 +13,7 @@ import pytest
 
 import build_data
 from build_data import SEASONS_CONFIG, build, season_path, to_json, write_index
-from league_data import compute_league, load_games, sheet_csv_url
+from league_data import compute_league, compute_results, load_games, sheet_csv_url
 
 FIXTURE = Path(__file__).parent / 'fixtures' / 'games.csv'
 
@@ -280,3 +280,31 @@ def test_seasons_config():
     assert ids == sorted(ids, reverse=True)  # newest first: the order of the site's season picker
     assert all(s['fantrax_league_id'] for s in config['seasons'])
     assert all(s.get('playoffs', 'swiss') in ('swiss', 'other') for s in config['seasons'])
+
+
+def test_projection():
+    import math
+    from projection import ratings
+    schedule = {'periods': [], 'regular_periods': 4,
+                'upcoming': [{'period': 3, 'team': 'Alpha', 'opponent': 'Delta'},
+                             {'period': 3, 'team': 'Bravo', 'opponent': 'Charlie'}]}
+    league = compute_league(load_games(FIXTURE), schedule=schedule)
+    proj = league['projection']
+    teams = by_team(proj['teams'], 'team')
+    # Recent periods count more: Alpha (100 in P1 x 0.9, 60 in P2) = 150 / 1.9
+    assert teams['Alpha']['rating'] == round(150 / 1.9, 1)
+    assert teams['Charlie']['rating'] == round(167 / 1.9, 1)
+    # Alpha: 1 win, the Delta game, and period 4 not set yet (half a win)
+    r = ratings(compute_results(load_games(FIXTURE)))
+    p = 0.5 * (1 + math.erf((r['Alpha']['mu'] - r['Delta']['mu'])
+                            / math.hypot(r['Alpha']['sd'], r['Delta']['sd']) / math.sqrt(2)))
+    game = next(g for g in proj['games'] if g['team'] == 'Alpha')
+    assert game['win_chance'] == round(p, 3)
+    assert teams['Alpha']['projected_wins'] == round(1 + p + 0.5, 1)
+    assert teams['Alpha']['games_left'] == 2 and teams['Alpha']['unscheduled'] == 1
+    # Every period has one win per game: 4 periods x 2 games
+    assert sum(t['projected_wins'] for t in proj['teams']) == pytest.approx(8, abs=0.2)
+    # Alpha's opponent left (Delta) is weaker than Bravo's (Charlie): an easier schedule
+    assert teams['Alpha']['sos_left'] > teams['Bravo']['sos_left']
+    assert teams['Bravo']['sos_left_rank'] < teams['Alpha']['sos_left_rank']
+    assert compute_league(load_games(FIXTURE))['projection'] is None
